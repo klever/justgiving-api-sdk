@@ -3,6 +3,7 @@
 namespace Konsulting\JustGivingApiSdk;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use GuzzleHttp\Psr7\Request;
 use Konsulting\JustGivingApiSdk\Exceptions\ClassNotFoundException;
 use Konsulting\JustGivingApiSdk\ResourceClients\AccountClient;
@@ -13,6 +14,7 @@ use Konsulting\JustGivingApiSdk\ResourceClients\CurrencyClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\DonationClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\EventClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\FundraisingClient;
+use Konsulting\JustGivingApiSdk\ResourceClients\ImagesClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\LeaderboardClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\OneSearchClient;
 use Konsulting\JustGivingApiSdk\ResourceClients\ProjectClient;
@@ -22,6 +24,7 @@ use Konsulting\JustGivingApiSdk\ResourceClients\TeamClient;
 use Konsulting\JustGivingApiSdk\Support\Auth\AuthValue;
 use Konsulting\JustGivingApiSdk\Support\Response;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Class JustGivingClient
@@ -33,6 +36,7 @@ use Psr\Http\Client\ClientInterface;
  * @property CurrencyClient    currency
  * @property DonationClient    donation
  * @property EventClient       event
+ * @property ImagesClient      images
  * @property LeaderboardClient leaderboard
  * @property OneSearchClient   oneSearch
  * @property FundraisingClient fundraising
@@ -47,6 +51,7 @@ use Psr\Http\Client\ClientInterface;
  * @property CurrencyClient    Currency
  * @property DonationClient    Donation
  * @property EventClient       Event
+ * @property ImagesClient      Images
  * @property LeaderboardClient Leaderboard
  * @property ProjectClient     Project
  * @property SearchClient      Search
@@ -104,7 +109,7 @@ class JustGivingClient
      *
      * @param  string  $method
      * @param  string  $uri
-     * @param  array  $httpOptions  Custom options for the HTTP client (e.g. headers)
+     * @param  array  $httpOptions  Custom options for the HTTP client (e.g. headers, timeout)
      * @param  array  $clientOptions  Custom options for the JustGiving client (e.g. API version)
      * @return Response
      *
@@ -116,11 +121,31 @@ class JustGivingClient
         $this->setOptions($clientOptions);
 
         $request = $this->buildRequest($method, $uri, $httpOptions);
-        $response = $this->httpClient->sendRequest($request);
+        $response = $this->send($request, $httpOptions['timeout'] ?? null);
 
         $this->options = $optionsBackup;
 
         return new Response($response);
+    }
+
+    /**
+     * PSR-18 has no per-request options, so a timeout is only applied when the HTTP client is a Guzzle one. The other
+     * options match those Guzzle uses for PSR-18 requests.
+     *
+     * @param  int|null  $timeout
+     * @return ResponseInterface
+     */
+    private function send(Request $request, $timeout)
+    {
+        if ($timeout === null || ! $this->httpClient instanceof GuzzleClientInterface) {
+            return $this->httpClient->sendRequest($request);
+        }
+
+        return $this->httpClient->send($request, [
+            'timeout' => $timeout,
+            'allow_redirects' => false,
+            'http_errors' => false,
+        ]);
     }
 
     /**

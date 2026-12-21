@@ -20,6 +20,7 @@ class BaseClientTest extends ResourceClientTestCase
         'Donation',
         'Event',
         'Fundraising',
+        'Images',
         'Leaderboard',
         'OneSearch',
         'Project',

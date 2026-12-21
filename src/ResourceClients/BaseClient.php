@@ -110,14 +110,19 @@ abstract class BaseClient
      * @param  string  $uri
      * @param  string  $filename
      * @param  string  $contentType
+     * @param  int|null  $timeout  Seconds to allow for the request
      * @return Response|ResponseInterface
      */
-    protected function postFile($uri, $filename, $contentType = null)
+    protected function postFile($uri, $filename, $contentType = null, $timeout = null)
     {
         $options = ['body' => fopen($filename, 'r')];
 
         if ($contentType !== null) {
             $options['headers']['Content-Type'] = $contentType;
+        }
+
+        if ($timeout !== null) {
+            $options['timeout'] = $timeout;
         }
 
         return $this->request('post', $uri, $options);
